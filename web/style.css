@@ -414,3 +414,7 @@ button.sub { background: #8a6234; box-shadow: 0 3px 0 #5a3d1d; }
 /* 性能表示（設定でオン、または URL に ?perf） */
 #perf{position:fixed;left:8px;bottom:8px;z-index:30;padding:4px 8px;border-radius:6px;
   background:rgba(0,0,0,.62);color:#d9ffd0;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;pointer-events:none;white-space:pre}
+
+/* 設定のチェックボックス（共通の input の大きさ指定を打ち消す） */
+.check{display:inline-flex;align-items:center;gap:8px;margin:10px 0 4px;font-size:14px;font-weight:700}
+.check input{width:20px;height:20px;min-height:0;margin:0;padding:0;flex:none}

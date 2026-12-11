@@ -70,13 +70,13 @@ export class UI {
         : '他の人はこのURLで参加：' + location.host;
     }
 
-    $('name').value = storage('tankName') || '';
+    $('name').value = storage('tankName') || 'プレイヤー1';
     $('name').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('joinBtn').click(); });
     const enter = (action) => {
       if (this.snap) { action(); return; }
       if (this.pending) return;
       this.pending = action;
-      const name = $('name').value.trim() || 'プレイヤー';
+      const name = $('name').value.trim() || 'プレイヤー1';
       storage('tankName', name);
       $('menuStatus').textContent = '接続中…';
       onJoin(name);
@@ -166,8 +166,15 @@ export class UI {
     for (const b of document.querySelectorAll('#modeSel button')) b.onclick = () => onModeChange(b.dataset.m);
     if ($('modeBtn')) $('modeBtn').onclick = () => onModeChange($('modeBtn').dataset.next);
     const courses = $('courses');
-    $('autoAim').checked = storage('tankAutoAim') !== 'off';
-    $('autoAim').onchange = () => storage('tankAutoAim', $('autoAim').checked ? 'on' : 'off');
+    // 照準は手動（右手・マウスで狙う）が初期設定。自動にしたときだけ保存した選択を使う
+    const setAim = (auto) => {
+      $('autoAim').checked = auto;
+      for (const b of document.querySelectorAll('#aimSel button')) b.classList.toggle('on', (b.dataset.aim === 'auto') === auto);
+    };
+    setAim(storage('tankAimMode') === 'auto');
+    for (const b of document.querySelectorAll('#aimSel button')) {
+      b.onclick = () => { setAim(b.dataset.aim === 'auto'); storage('tankAimMode', b.dataset.aim); };
+    }
     this.offline = offline;
 
     const versusCards = [];
