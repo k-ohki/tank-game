@@ -61,6 +61,20 @@ pnpm test       # Rust の単体テスト → wasm ビルド → Node のテス�
 
 `.github/workflows/pages.yml` が `main` への push で `pnpm test`（ビルドを含む）を実行し、`web/` を Pages に配信します。初回のみ、リポジトリの **Settings → Pages → Build and deployment → Source** を **GitHub Actions** にしてください。
 
+## Android アプリ
+
+`android/` は Capacitor で web/ をそのまま包んだアプリです（オフラインで動き、横向き・全画面）。
+
+- `.github/workflows/android.yml` が `main` への push ごとに APK をビルドし、リリース **android-latest** に `tank-game.apk` を置きます。スマホでリリースのページを開いてダウンロードし、インストールしてください（「提供元不明のアプリ」の許可が必要です）。
+- 署名鍵を Secrets に登録すると、毎回同じ鍵で署名され、上書きインストールできます。未登録のときはビルドごとに変わる debug 鍵で署名されるため、更新時はアンインストールが必要です。
+
+  ```sh
+  keytool -genkeypair -v -keystore release.jks -alias tank -keyalg RSA -keysize 2048 -validity 10000
+  base64 -w0 release.jks   # 出力を Secrets の ANDROID_KEYSTORE_BASE64 に
+  ```
+  ほかに `ANDROID_KEYSTORE_PASSWORD`・`ANDROID_KEY_ALIAS`（上の例では tank）・`ANDROID_KEY_PASSWORD` を登録します（Settings → Secrets and variables → Actions）。鍵ファイルはリポジトリに入れないでください。
+- 手元でビルドする場合：Node 24 以上・JDK 21・Android SDK を用意し、`pnpm android` のあと `cd android && ./gradlew assembleRelease`。
+
 ## 描画の工夫
 
 解像度は変えず、GPU の使い方で負荷を下げています。

@@ -4,11 +4,21 @@
   "description": "タンク！— ブラウザで遊ぶ見下ろし型の戦車ゲーム（ゲーム本体は Rust → WebAssembly）",
   "type": "module",
   "packageManager": "pnpm@10.28.0",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "node scripts/build-wasm.mjs",
     "test": "cargo test --release && pnpm build && node --test tests/*.test.mjs",
     "serve": "node scripts/serve.mjs",
-    "dev": "pnpm build && pnpm serve"
+    "dev": "pnpm build && pnpm serve",
+    "android": "pnpm build && cap sync android"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/core": "9.2.0"
   }
 }
