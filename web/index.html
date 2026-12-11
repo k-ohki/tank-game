@@ -139,9 +139,10 @@
   <dialog id="settings" aria-labelledby="settingsTitle">
     <h2 id="settingsTitle">設定</h2>
     <div class="seg" id="modeSel">画面表示 <button data-m="3d" class="on">3D</button><button data-m="2d">2D</button></div>
-    <label class="assistSetting"><input id="autoAim" type="checkbox" checked> 自動照準</label>
-    <p class="note">飛んでくる弾を優先し、射線が通る敵を狙います。発射は自分で操作します。</p>
-    <label><input id="perfHud" type="checkbox"> 性能表示（FPS・描画回数・計算時間）</label>
+    <div class="seg" id="aimSel">照準 <button data-aim="manual" class="on">手動</button><button data-aim="auto">自動</button></div>
+    <input id="autoAim" type="checkbox" hidden>
+    <p class="note">手動：スマホは右側ドラッグ、PCはマウスで向きを決めます（壁の反射を狙えます）。<br>自動：飛んでくる弾を優先し、射線が通る敵を狙います。発射は自分で操作します。</p>
+    <label class="check"><input id="perfHud" type="checkbox">性能表示（FPS・描画回数・計算時間）</label>
     <form method="dialog"><button class="sub">閉じる</button></form>
   </dialog>
 
