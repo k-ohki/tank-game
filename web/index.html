@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<!--
+  タンク！体験版 — 画面の骨組み（HTML）
+  ・見た目は style.css、画面側は js/、ゲーム本体の窓口は game/（本体は Rust → wasm/tank_core.wasm）、共通部品は shared/ です。
+  ・キャンバス2枚と、メニュー・ロビー・ダイアログなどのHTML部品だけを置いています。
+    （島ボタン・コースカード・戦車ボタンは ui.js が生成します）
+-->
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>タンク！体験版</title>
+  <meta name="claude:search" content="ブラウザで遊べる見下ろし型の戦車ゲーム。弾は壁で跳ね返り、地雷やミサイルも使ってCPUと対戦したり、島や惑星を巡るミッションを攻略する。Three.jsの3D表示と2D表示を切り替えられ、スマホのタッチ操作にも対応。">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 3D表示用（下の層） / 2D表示と重ね表示・操作受付（上の層） -->
+  <canvas id="g"></canvas>
+  <canvas id="c"></canvas>
+
+  <!-- メニュー -->
+  <div id="menuScene" aria-hidden="true"></div>
+  <div id="join" class="panel">
+    <h1 id="title">タンク！</h1>
+    <p id="subtitle">対戦・地形ミッション</p>
+    <input id="name" maxlength="10" placeholder="なまえ" aria-label="なまえ">
+    <div class="menuActions">
+      <button id="joinBtn">対戦モード</button>
+      <button id="missionBtn">ミッションモード</button>
+      <button id="menuShop" class="sub">ショップ</button>
+      <button id="settingsBtn" class="sub">設定</button>
+    </div>
+    <p id="menuStatus" role="status"></p>
+    <details><summary>あそびかた</summary>
+    <p><b>スマホ</b>：左側ドラッグで移動／右側ドラッグで狙って<b>離すと発射</b>／「地雷」ボタン<br>
+       <b>PC</b>：WASDで移動／マウスで狙って<b>クリック</b>で発射／スペースか右クリックで地雷<br>
+       <b>長押し</b>（0.5秒〜）して離すと<b>ミサイル</b>！速くてまっすぐ飛ぶ爆弾。通常弾で迎撃できます（6秒で再装填）</p>
+    <p class="note">弾は壁で1回はね返る。自分の弾にも当たるよ！</p>
+    </details>
+  </div>
+
+  <!-- 対戦ロビー -->
+  <div id="lobby" class="panel hidden">
+    <div class="t">対戦ロビー</div>
+    <div id="plist"></div>
+    <div>
+      <button id="startBtn">コース選択</button>
+      <button id="botAdd" class="sub">敵CPU＋</button>
+      <button id="allyAdd" class="sub">味方CPU＋</button>
+      <button id="botDel" class="sub">CPU−</button>
+      <button id="lobbyBack" class="sub">メニュー</button>
+    </div>
+    <div id="levelSel"></div>
+    <div class="h" id="teamNote"></div>
+    <div class="h" id="share">スタートで5本先取の対戦開始</div>
+  </div>
+
+  <!-- 結果 -->
+  <section id="results" class="panel hidden" aria-labelledby="resultTitle">
+    <h2 id="resultTitle">対戦結果</h2>
+    <p id="resultWinner"></p>
+    <ol id="resultScores"></ol>
+    <button id="resultNext">次の対戦をする</button>
+    <button id="resultShop" class="sub">ショップへ行く</button>
+    <button id="resultMenu" class="sub">メニューに戻る</button>
+  </section>
+
+  <!-- ミッション -->
+  <dialog id="missionParty" aria-labelledby="partyTitle">
+    <h2 id="partyTitle">何人で出撃しますか？</h2>
+    <div class="menuActions"><button id="soloBtn">1人でプレイ</button><button id="coopBtn">2人で協力プレイ</button></div>
+    <form method="dialog"><button class="sub">戻る</button></form>
+  </dialog>
+  <dialog id="worldMap" aria-labelledby="worldTitle">
+    <div class="courseHeader"><h2 id="worldTitle">ミッションマップ</h2>
+      <form method="dialog"><button class="sub">戻る</button></form>
+    </div>
+    <p id="coopControls" class="hidden"></p>
+    <div id="worldTrail" class="worldTrail"></div>
+    <div id="islandCourses" aria-label="島のコース"></div>
+    <p id="worldStatus" role="status">地形を選んで出撃。クリアすると次の地形が開放されます。</p>
+  </dialog>
+
+  <!-- 対戦コース選択 -->
+  <dialog id="courses" aria-labelledby="courseTitle">
+    <form method="dialog">
+      <div class="courseHeader">
+        <h2 id="courseTitle">コース選択</h2>
+        <button class="sub" value="back" formnovalidate>戻る</button>
+      </div>
+      <fieldset id="courseList" aria-label="開始コース"></fieldset>
+      <label class="matchLimit">制限時間 <input id="matchMinutes" type="number" min="1" max="30" value="5" required> 分</label>
+      <button id="playCourse" value="play">対戦開始</button>
+    </form>
+  </dialog>
+
+  <!-- 試合中の表示 -->
+  <section id="stageCard" class="hidden" aria-live="polite">
+    <span id="stageIsland"></span><strong id="stageNumber"></strong><h2 id="stageName"></h2>
+  </section>
+  <button id="pauseBtn" class="hidden" aria-haspopup="dialog">Ⅱ ポーズ</button>
+  <dialog id="pauseDialog" aria-labelledby="pauseTitle">
+    <h2 id="pauseTitle">ポーズ</h2><p id="pauseNote"></p>
+    <button id="resumeBtn">再開</button><button id="quitBtn" class="sub">中断してメニューへ</button>
+  </dialog>
+  <button id="shopBtn" class="hidden" aria-haspopup="dialog">ショップ</button>
+  <div id="missionHud" class="hidden"></div>
+  <section id="bossHud" class="hidden" aria-labelledby="bossName">
+    <div><span id="bossName"></span><span id="bossHpText"></span></div>
+    <progress id="bossHp" aria-labelledby="bossName"></progress>
+  </section>
+  <div id="versusClock" class="hidden" aria-label="残り時間"></div>
+  <output id="perf" class="hidden" aria-live="off"></output>
+
+  <!-- ショップ -->
+  <dialog id="shop" aria-labelledby="shopTitle">
+    <h2 id="shopTitle">装備ショップ</h2>
+    <label id="shopPilotLabel" class="hidden">プレイヤー <select id="shopPilot" aria-label="装備を使うプレイヤー"><option value="1">1P</option><option value="2">2P</option></select></label>
+    <p id="shopBalance"></p>
+    <div class="shopItems">
+      <div><span class="itemArt" aria-hidden="true">Ⅱ</span><button data-upgrade="twin"></button></div>
+      <div><span class="itemArt" aria-hidden="true">ϟ</span><button data-upgrade="plasma"></button></div>
+      <div><span class="itemArt" aria-hidden="true">🚀</span><button data-upgrade="missile"></button></div>
+      <div><span class="itemArt" aria-hidden="true">💥</span><button data-upgrade="rapid"></button></div>
+      <div><span class="itemArt" aria-hidden="true">▤</span><button data-upgrade="magazine"></button></div>
+      <div><span class="itemArt" aria-hidden="true">▦</span><button data-upgrade="mineRack"></button></div>
+      <div><span class="itemArt" aria-hidden="true">⚙</span><button data-upgrade="loader"></button></div>
+      <div><span class="itemArt" aria-hidden="true">▣</span><button data-upgrade="plates"></button></div>
+      <div><span class="itemArt" aria-hidden="true">⬡</span><button data-upgrade="blast"></button></div>
+      <div><span class="itemArt" aria-hidden="true">↪</span><button data-upgrade="ricochet"></button></div>
+    </div>
+    <fieldset id="tankModels"><legend>戦車を選ぶ</legend><p id="tankSelection"></p></fieldset>
+    <form method="dialog"><button class="sub">閉じる</button></form>
+  </dialog>
+
+  <!-- 設定 -->
+  <dialog id="settings" aria-labelledby="settingsTitle">
+    <h2 id="settingsTitle">設定</h2>
+    <div class="seg" id="modeSel">画面表示 <button data-m="3d" class="on">3D</button><button data-m="2d">2D</button></div>
+    <label class="assistSetting"><input id="autoAim" type="checkbox" checked> 自動照準</label>
+    <p class="note">飛んでくる弾を優先し、射線が通る敵を狙います。発射は自分で操作します。</p>
+    <label><input id="perfHud" type="checkbox"> 性能表示（FPS・描画回数・計算時間）</label>
+    <form method="dialog"><button class="sub">閉じる</button></form>
+  </dialog>
+
+  <!-- 切断メッセージ / 縦向きの案内 -->
+  <div id="msg" class="panel"><div id="msgText"></div><button onclick="location.reload()">再接続</button></div>
+  <div id="rotate">📱↻<br>横向きにしてね</div>
+
+  <!-- 3D描画ライブラリ Three.js r128（MIT） / 画面側の入り口（ゲーム本体は game/worker.js が WASM で動かす） -->
+  <script src="vendor/three.min.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

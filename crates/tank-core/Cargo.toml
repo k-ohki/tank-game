@@ -1,0 +1,11 @@
+[package]
+name = "tank-core"
+version = "0.1.0"
+edition = "2024"
+description = "タンク！のゲーム本体（ルール・CPU・物理）。WebAssembly として Web Worker で動かす。"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]

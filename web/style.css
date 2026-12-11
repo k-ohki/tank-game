@@ -1,0 +1,416 @@
+/*
+  タンク！ — 見た目のルール（CSS）
+  ゲーム画面そのものはキャンバスに描くので、ここではパネルやボタンの見た目だけを決めています。
+*/
+
+/* ページ全体：スクロールや文字選択をさせない（ゲーム中に画面が動かないように） */
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #1e1710;
+  color: #3a2a17;
+  font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+
+/* キャンバスは2枚とも画面いっぱいに重ねる。#c（2D・重ね表示）が上 */
+canvas { display: block; position: fixed; inset: 0; touch-action: none; }
+#g { z-index: 0; }
+#c { z-index: 1; }
+
+/* パネル（参加画面・ロビーなど）：木の板っぽい色 */
+.panel {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #f6e7c8;
+  border: 3px solid #8a6234;
+  border-radius: 14px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .4);
+  padding: 14px 18px;
+  text-align: center;
+}
+
+/* 参加画面は画面の真ん中に */
+#join { top: 50%; transform: translate(-50%, -50%); width: min(340px, 86vw); }
+#join h1 { margin: 0 0 6px; font-size: 30px; color: #8a3b1c; letter-spacing: 2px; }
+#join p { margin: 6px 0; font-size: 13px; line-height: 1.5; }
+#join .note { opacity: .7; }
+
+input {
+  font-size: 18px;
+  padding: 8px 10px;
+  width: 80%;
+  text-align: center;
+  border: 2px solid #8a6234;
+  border-radius: 8px;
+  background: #fffaf0;
+}
+
+/* ボタン：押すと少し沈む */
+button {
+  font-size: 16px;
+  font-weight: 700;
+  min-height: 40px;
+  padding: 8px 14px;
+  margin: 4px;
+  border: none;
+  border-radius: 9px;
+  background: #c0502a;
+  color: #fff;
+  box-shadow: 0 3px 0 #7a2f15;
+  cursor: pointer;
+}
+button:active { transform: translateY(2px); box-shadow: 0 1px 0 #7a2f15; }
+button:disabled { opacity: .45; }
+button.sub { background: #8a6234; box-shadow: 0 3px 0 #5a3d1d; }
+
+/* 2D/3D の選択ボタン（選ばれているほうが濃い色） */
+.seg { font-size: 13px; font-weight: 700; margin: 8px 0 2px; }
+.seg button { min-height: 34px; padding: 6px 16px; background: #cdb895; color: #5a3d1d; box-shadow: 0 3px 0 #a08a62; }
+.seg button.on { background: #8a6234; color: #fff; box-shadow: 0 3px 0 #5a3d1d; }
+
+#lobby .seg { margin: 4px 0 0; }
+#lobby .seg button { padding: 4px 10px; min-height: 30px; font-size: 13px; }
+
+/* 右上の表示切り替えボタン */
+#modeBtn {
+  position: fixed;
+  z-index: 6;
+  top: 8px;
+  right: 8px;
+  margin: 0;
+  min-height: 32px;
+  padding: 6px 10px;
+  font-size: 13px;
+  background: rgba(90, 61, 29, .85);
+  box-shadow: none;
+}
+
+/* ロビーは画面上部に小さく（下で練習できるように） */
+#lobby { top: 8px; padding: 8px 12px; max-width: 94vw; }
+#lobby .t { font-weight: 800; font-size: 14px; }
+#lobby .h { font-size: 11px; opacity: .75; }
+#plist { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 0; }
+.chip { padding: 3px 9px; border-radius: 12px; color: #fff; font-weight: 700; font-size: 13px; text-shadow: 0 1px 1px rgba(0, 0, 0, .4); }
+.chip.empty { background: #cdb895; color: #7b6442; text-shadow: none; }
+
+#msg { top: 50%; transform: translate(-50%, -50%); display: none; }
+.hidden { display: none !important; }
+
+/* スマホを縦にしたときだけ「横向きにしてね」を表示 */
+#rotate {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 20px;
+  color: #f6e7c8;
+  background: #1e1710;
+}
+@media (orientation: portrait) and (pointer: coarse) {
+  #rotate { display: flex; }
+}
+
+/* メインメニューとコース選択 */
+#join {
+  box-sizing: border-box;
+  width: min(420px, 92vw);
+  max-height: 94dvh;
+  overflow: auto;
+  background: #f8e7c4;
+  padding: clamp(12px, 4vh, 28px) 24px;
+}
+#join h1 { font-size: clamp(32px, 8vh, 52px); letter-spacing: .06em; }
+#join #name { box-sizing: border-box; margin-top: 10px; }
+#joinBtn { width: 80%; margin: 12px 0; }
+#join summary { cursor: pointer; font-weight: 700; }
+
+#courses {
+  box-sizing: border-box;
+  width: min(740px, 94vw);
+  max-height: 94dvh;
+  padding: clamp(12px, 3vw, 24px);
+  border: 3px solid #8a6234;
+  border-radius: 18px;
+  background: #f6e7c8;
+  color: #3a2a17;
+  text-align: center;
+}
+#courses::backdrop { background: rgba(30, 23, 16, .76); }
+.courseHeader { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.courseHeader h2 { margin: 0; }
+#courseList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+  gap: 10px;
+  border: 0;
+  padding: 12px 0;
+  margin: 0;
+  min-width: 0;
+}
+.courseCard {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+  border: 2px solid #b99b70;
+  background: #fff4df;
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.courseCard:has(input:checked) { border-color: #9d4425; background: #f6d5a6; }
+.courseCard:focus-within { outline: 2px solid #663619; outline-offset: 2px; }
+.courseCard canvas { position: static; width: 100%; border-radius: 5px; }
+.courseCard input { position: absolute; top: 11px; left: 11px; width: auto; accent-color: #a74220; }
+
+#shopBtn { position: fixed; z-index: 6; bottom: 12px; left: 8px; }
+#shop {
+  max-width: calc(100vw - 36px);
+  border: 3px solid #8a6234;
+  border-radius: 14px;
+  background: #f6e7c8;
+  color: #3a2a17;
+  text-align: center;
+}
+#shop::backdrop { background: rgba(30, 23, 16, .68); }
+#tankModels { margin: 14px 0 8px; border: 1px solid #a6855a; border-radius: 8px; }
+#tankModels button[aria-pressed="true"] { outline: 2px solid #5a3d1d; outline-offset: 2px; }
+#shop { max-height: 92dvh; overflow: auto; }
+
+#lobby, #results {
+  box-sizing: border-box;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(550px, 94vw);
+  max-height: 94dvh;
+  overflow: auto;
+  padding: clamp(12px, 4vh, 24px);
+  box-shadow: 0 0 0 100vmax #211910;
+}
+#lobby .t { font-size: 24px; margin-bottom: 12px; }
+#results h2 { margin: 0; }
+#resultWinner { font-weight: 800; font-size: 20px; }
+#resultScores { padding: 0; list-style: none; margin: 12px 0; }
+#resultScores li {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 12px;
+  border-bottom: 1px solid #cbb28b;
+}
+.shopItems { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.shopItems > div { flex: 1; }
+.itemArt {
+  display: grid;
+  place-items: center;
+  min-height: 58px;
+  background: #ffefd0;
+  border-radius: 9px;
+  font-size: 30px;
+}
+.tankArt {
+  display: block;
+  position: relative;
+  width: 38px;
+  height: 16px;
+  margin: 4px auto 10px;
+  border: 3px solid #523b29;
+  border-radius: 6px;
+  background: #83905d;
+}
+.tankArt::after {
+  content: '';
+  position: absolute;
+  background: #523b29;
+  width: 25px;
+  height: 5px;
+  top: 6px;
+  left: 22px;
+}
+.tankArt.scout { width: 33px; background: #77ab9c; }
+.tankArt.heavy { width: 47px; border-width: 4px; background: #bc855d; }
+#join.menuBackdrop { box-shadow: 0 0 0 100vmax #211910; }
+
+#menuScene {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  background: linear-gradient(180deg,#1c273c30,transparent 48%,#201a1b63),
+    url("art/tank-yard.webp") center / cover no-repeat, #302f28;
+}
+#join {
+  border: 1px solid #dbc593;
+  background: linear-gradient(132deg,#fff4ddeb,#eedabaef);
+  box-shadow: inset 0 0 0 3px #fffae550, 0 14px 48px #17181055;
+}
+#join h1 { color:#593b2a; text-shadow:0 1px #fffae4; }
+.menuActions { display: grid; grid-template-columns: 1fr 1fr; margin: 12px 0; }
+#join #joinBtn { width: auto; margin: 4px; }
+#menuStatus:empty { display: none; }
+#settings { border: 3px solid #8a6234; border-radius: 14px; background: #f6e7c8; color: #3a2a17; text-align: center; }
+#settings::backdrop { background: #1e1710b5; }
+#missionHud {
+  position: fixed;
+  z-index: 4;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 94vw;
+  padding: 7px 13px;
+  border-radius: 9px;
+  background: #1e1710e0;
+  color: #fff3d4;
+  font-weight: 800;
+  pointer-events: none;
+}
+.courseCard small { font-size: 11px; color: #60452e; }
+#courses, #settings, #shop { touch-action: pan-y; }
+
+#worldMap {
+  box-sizing: border-box;
+  width: min(720px, 94vw);
+  max-height: 94dvh;
+  padding: 16px;
+  border: 3px solid #476a60;
+  border-radius: 18px;
+  color: #243c32;
+  background: #e9ecd1;
+}
+#worldMap::backdrop { background: #182521bf; }
+.worldTrail {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+  gap: clamp(4px, 1.6vw, 16px);
+  padding: clamp(8px, 3vh, 28px) 8px;
+  border-radius: 12px;
+  background: repeating-radial-gradient(ellipse at 20% 10%, #82b9bf 0 14px, #8ec2c5 15px 17px, #82b9bf 18px 33px);
+}
+.worldIsland {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-height: clamp(70px, 16vh, 116px);
+  align-content: center;
+  padding: 6px 2px;
+  margin: 4px 0;
+  border: 2px solid #f9efd5;
+  border-radius: 34% 42% 31% 45%;
+  color: #291f19;
+  box-shadow: 0 4px 0 #38696c;
+  font-size: clamp(10px, 2vw, 15px);
+}
+.worldIsland:nth-child(even) { translate: 0 7px; }
+.worldIsland:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  width: clamp(5px, 2vw, 18px);
+  border-top: 3px dotted #fff9dc;
+}
+.worldIsland span {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background: #fff7df;
+}
+.worldIsland.tatami { background: repeating-linear-gradient(90deg, #b6ba73 0 13px, #a2aa5e 14px 15px); }
+.worldIsland.snow { background: linear-gradient(145deg, #fbffff 0 35%, #b0d5df 75%); }
+.worldIsland.brick { background: repeating-linear-gradient(0deg, #cb8668 0 11px, #eeb193 12px 14px); }
+.worldIsland.cave { background: radial-gradient(ellipse at 65% 32%, #c8bfca, #867b8a 80%); color: #241e27; }
+.worldIsland:disabled { opacity: .78; filter: saturate(.25); cursor: default; }
+.worldIsland:disabled span { color: #4d4236; background: #d8d2c5; }
+.worldIsland:focus-visible { outline: 3px solid #38291c; outline-offset: 2px; }
+#worldStatus { margin: 10px 0 0; font-size: 13px; }
+#versusClock { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 4; padding: 6px 13px; border-radius: 8px; background: #241a12dd; color: #fff3d4; font-weight: 800; font-variant-numeric: tabular-nums; pointer-events: none; }
+.matchLimit { display: inline-block; margin-right: 8px; }
+#matchMinutes { width: 3.5em; padding: 4px; font-size: 16px; }
+#levelSel { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 8px 0; }
+#levelSel select { padding: 5px; background: #fff5dc; border: 1px solid #92754e; border-radius: 6px; }
+#musicEnabled { width: auto; }
+.musicCredit { display: block; opacity: .75; }
+#pauseBtn { position: fixed; z-index: 9; top: 8px; right: 8px; padding: 5px 12px; font-size: 14px; }
+#pauseDialog { border: 2px solid #97754c; border-radius: 14px; background: #f4e9d0; color: #352a21; text-align: center; }
+#pauseDialog::backdrop { background: #101516c9; }
+#stageCard { position: fixed; inset: 0; z-index: 7; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; color: #f3edda; background: radial-gradient(ellipse at center, #202727, #080a0c 70%); pointer-events: none; }
+#stageNumber { font: 800 clamp(40px,10vmin,94px) system-ui; letter-spacing: .09em; line-height: 1.12; }
+#stageCard h2 { margin: 0; font-size: clamp(16px,3.5vmin,30px); }
+#stageIsland { color: #cfb78a; letter-spacing: .16em; }
+#islandCourses { margin-top: 10px; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 5px; }
+#islandCourses button { margin: 0; font-size: clamp(11px,2vw,15px); }
+.worldIsland[aria-pressed="true"] { outline: 3px solid #395a4c; }
+.worldIsland small { font-size: 11px; }
+.shopItems { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(130px,100%),1fr)); }
+#shop { width: min(700px,94vw); box-sizing: border-box; }
+
+#islandCourses button {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+  padding: 6px;
+  font-weight: 750;
+}
+#islandCourses canvas {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 5px;
+}
+#islandCourses small { font-size: 0.8em; }
+#islandCourses button:disabled { opacity: 0.65; }
+#coopControls { font-size: 0.875rem; }
+.tankArt.runner { width: 32px; background: #8f9c54; }
+.tankArt.guard { width: 42px; background: #ad816d; border-width: 4px; }
+.tankArt.vanguard { width: 44px; background: #627a85; border-width: 3px; }
+
+#bossHud {
+  position: fixed;
+  z-index: 3;
+  top: 54px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(60vw, 470px);
+  padding: 7px 12px;
+  border: 1px solid #b78e72;
+  border-radius: 8px;
+  color: #fff5df;
+  background: #241a24ed;
+  pointer-events: none;
+}
+#bossHud > div { display: flex; justify-content: space-between; gap: 5px; font-weight: 800; font-size: clamp(10px, 2.2vw, 15px); }
+#bossHp { display: block; width: 100%; height: 8px; margin-top: 5px; appearance: none; }
+#bossHp::-webkit-progress-bar { background: #4d3b42; border-radius: 5px; }
+#bossHp::-webkit-progress-value { background: #dd8868; border-radius: 5px; }
+#bossHud.rage #bossHp::-webkit-progress-value { background: #ef553a; }
+#bossHp::-moz-progress-bar { background: #dd8868; border-radius: 5px; }
+#bossHud.rage #bossHp::-moz-progress-bar { background: #ef553a; }
+
+#missionParty { width: min(340px, 85vw); border: 2px solid #ac905f; border-radius: 14px; background: #292e28; color: #fff7de; padding: 20px; text-align: center; }
+#missionParty h2 { margin: 0 0 16px; }
+#missionParty::backdrop { background: #111b18c4; }
+#missionParty form { margin-top: 14px; }
+
+#bossHud.cloaked { border-color: #83fff0; color: #a9fff4; }
+#bossHud.cloaked #bossHp::-webkit-progress-value { background: #49d9cc; }
+#bossHud.cloaked #bossHp::-moz-progress-bar { background: #49d9cc; }
+
+.worldIsland.orbit { background: linear-gradient(145deg, #e5e1ff, #a299d5 70%, #7493ac); }
+
+/* 性能表示（設定でオン、または URL に ?perf） */
+#perf{position:fixed;left:8px;bottom:8px;z-index:30;padding:4px 8px;border-radius:6px;
+  background:rgba(0,0,0,.62);color:#d9ffd0;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;pointer-events:none;white-space:pre}
