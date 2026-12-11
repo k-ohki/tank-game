@@ -11,7 +11,8 @@
  * @module public/main
  */
 
-import { TILE, TICK } from '../shared/constants.js';
+import { TILE, TICK, TURRET_TURN_SPEED } from '../shared/constants.js';
+import { angleDiff, clamp } from '../shared/physics.js';
 import { MSG } from '../shared/protocol.js';
 import { startLocalGame } from './net.js';
 import { SnapshotBuffer } from './snapshots.js';
@@ -166,7 +167,7 @@ function handleMessage(msg) {
       if (!me?.alive) input.cancelFire();
       input.setChargeEnabled(snap.phase === 'playing' && !!me?.alive && snap.players.some((p) => p.id === state.myId && p.missileUnlocked));
       buffer.push(snap);
-      if (me?.blink && !state.wasBlinking) { input.resetControls(); predictor.current = null; }
+      if (me?.blink && !state.wasBlinking) { input.resetControls(); predictor.current = null; state.turret = null; }
       state.wasBlinking = !!me?.blink;
       predictor.reconcile(snap, state.myId);
       ui.updateLobby(snap, state.myId);
@@ -209,7 +210,16 @@ function inputStep() {
   state.wasMoving = moving;
   input.updateMouseAim();
   const aim = assistedAim();
-  state.displayAim = aim;
+  // 砲塔は照準へ向かって少しずつ回る（ゲーム本体と同じ速さ・同じ歩幅）。弾は砲塔の向きに飛ぶ
+  const snap = buffer.latest;
+  const me = snap?.tanks.find((t) => t.id === state.myId);
+  if (snap?.phase !== 'playing' || !me?.alive) state.turret = snap?.phase === 'playing' ? null : aim;
+  else {
+    if (state.turret == null || Math.abs(angleDiff(me.ta, state.turret)) > 1.2) state.turret = me.ta;
+    const step = TURRET_TURN_SPEED * TICK;
+    state.turret += clamp(angleDiff(aim, state.turret), -step, step);
+  }
+  state.displayAim = state.turret ?? aim;
   state.seq++;
   predictor.step(state.rows, state.seq, mx, my);
   send({ t: MSG.INPUT, seq: state.seq, mx: +mx.toFixed(3), my: +my.toFixed(3), aim: +aim.toFixed(3) });

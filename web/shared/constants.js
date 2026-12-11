@@ -55,6 +55,11 @@ export const TANK_TURN_SPEED = 6;
  * 本物の戦車のように「向きを変えてから進む」動きになります。
  */
 export const TANK_TURN_LIMIT = 0.7;
+/**
+ * プレイヤーの砲塔が1秒間に回れる角度（ラジアン）。照準を動かしても砲塔は少しずつ回り、
+ * 弾は「今の砲塔の向き」に飛びます（半回転に約0.7秒）。
+ */
+export const TURRET_TURN_SPEED = 4.5;
 /** 車体の中心から砲口（弾が出る場所）までの距離。 */
 export const MUZZLE_DISTANCE = 22;
 

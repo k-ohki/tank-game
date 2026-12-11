@@ -308,9 +308,13 @@ impl Game {
 
     fn playing(&self) -> bool { self.phase == Phase::Playing && self.pause_owner == 0 }
 
-    pub fn cmd_fire(&mut self, id: u32, aim: f64) { if self.playing() { if let Some(i) = self.idx(id) { self.fire_bullet(i, aim); } } }
+    /// 人間の発射は「今の砲塔の向き」に撃つ（照準へ向かって回っている途中でも）。
+    fn turret_aim(&self, i: usize, aim: f64) -> f64 {
+        if self.players[i].bot { aim } else { self.players[i].tank.as_ref().map(|t| t.ta).unwrap_or(aim) }
+    }
+    pub fn cmd_fire(&mut self, id: u32, aim: f64) { if self.playing() { if let Some(i) = self.idx(id) { let a = self.turret_aim(i, aim); self.fire_bullet(i, a); } } }
     pub fn cmd_mine(&mut self, id: u32) { if self.playing() { if let Some(i) = self.idx(id) { self.drop_mine(i); } } }
-    pub fn cmd_missile(&mut self, id: u32, aim: f64) { if self.playing() { if let Some(i) = self.idx(id) { self.fire_missile(i, aim, false); } } }
+    pub fn cmd_missile(&mut self, id: u32, aim: f64) { if self.playing() { if let Some(i) = self.idx(id) { let a = self.turret_aim(i, aim); self.fire_missile(i, a, false); } } }
 
     fn idle(&self) -> bool { matches!(self.phase, Phase::Lobby | Phase::GameOver) }
 
@@ -662,18 +666,22 @@ impl Game {
                 let t = self.players[i].tank.as_mut().unwrap();
                 drive_tank(&tiles, &mut t.body, mx, my, dt);
             } else {
-                // 届いた入力を1つずつ処理（ブラウザ側の予測と同じ歩幅で進める）
+                // 届いた入力を1つずつ処理（ブラウザ側の予測と同じ歩幅で進める）。
+                // 砲塔は入力1回ごとに照準へ向かって少しずつ回る（ブラウザ側も同じ計算で表示）
                 let p = &mut self.players[i];
+                let mut ta = p.tank.as_ref().unwrap().ta;
                 let mut n = if p.inputs.len() > 4 { 2 } else { 1 };
                 while n > 0 {
                     let Some(inp) = p.inputs.pop_front() else { break };
                     p.mx = inp.mx; p.my = inp.my; p.aim = inp.aim; p.seq = inp.seq;
+                    let step = TURRET_TURN_SPEED * dt;
+                    ta += clamp(angle_diff(inp.aim, ta), -step, step);
                     n -= 1;
                 }
-                let (mx, my, aim, seq) = (p.mx, p.my, p.aim, p.seq);
+                let (mx, my, seq) = (p.mx, p.my, p.seq);
                 let t = p.tank.as_mut().unwrap();
                 drive_tank(&self.tiles, &mut t.body, mx, my, dt);
-                t.ta = aim;
+                t.ta = ta;
                 t.ack_seq = seq;
             }
             self.push_from_towers(i);

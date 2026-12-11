@@ -100,3 +100,22 @@ test('協力プレイ：2P が加わり、中断でロビーに戻る', async ()
   assert.equal(snap.phase, 'lobby');
   assert.equal(snap.players.filter((p) => p.bot).length, 2);
 });
+
+test('砲塔：照準へ一定の速さで回り、弾は今の砲塔の向きに飛ぶ', async () => {
+  const game = await WasmGame.create({ source, seed: 11 });
+  const me = game.addPlayer();
+  game.handleMessage(me, { t: 'bot', add: true });
+  game.handleMessage(me, { t: 'start', course: 0, minutes: 5 });
+  let snap;
+  for (let i = 0; i < 60 * 4 && game.phase !== 'playing'; i++) game.update(TICK);
+  const tank = () => decodeSnapshot(game.takeSnapshotBuffer(), new Map()).tanks.find((t) => t.id === me);
+  const start = tank().ta;
+  const target = start + Math.PI; // 真後ろを狙う
+  for (let i = 1; i <= 10; i++) { game.handleMessage(me, { t: 'in', seq: i, mx: 0, my: 0, aim: target }); game.update(TICK); }
+  snap = tank();
+  assert.ok(Math.abs(Math.abs(snap.ta - start) - 10 * 4.5 / 60) < 1e-6, `10回で0.75rad回る（実際 ${Math.abs(snap.ta - start)}）`);
+  game.handleMessage(me, { t: 'fire', aim: target });
+  const shot = decodeSnapshot(game.takeSnapshotBuffer(), new Map()).bullets.find((b) => b.owner === me);
+  assert.ok(shot, '弾が出る');
+  assert.ok(Math.abs(Math.atan2(shot.vy, shot.vx) - Math.atan2(Math.sin(snap.ta), Math.cos(snap.ta))) < 0.01, '弾は砲塔の向きに飛ぶ');
+});
