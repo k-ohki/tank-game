@@ -11,6 +11,7 @@ pub const TANK_HALF: f64 = 13.0;
 pub const TANK_SPEED: f64 = 120.0;
 pub const TANK_TURN_SPEED: f64 = 6.0;
 pub const TANK_TURN_LIMIT: f64 = 0.7;
+pub const TURRET_TURN_SPEED: f64 = 4.5;
 pub const MUZZLE_DISTANCE: f64 = 22.0;
 
 pub const BULLET_SPEED: f64 = 270.0;
