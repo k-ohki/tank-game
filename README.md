@@ -1,5 +1,9 @@
 # タンク！
 
+- **ブラウザで遊ぶ**：https://k-ohki.github.io/tank-game/
+- **Android アプリ（APK）**：https://github.com/k-ohki/tank-game/releases/download/android-latest/tank-game.apk
+  （最新ビルドのページ：https://github.com/k-ohki/tank-game/releases/tag/android-latest）
+
 ブラウザで遊ぶ見下ろし型の戦車ゲームです。弾は壁で跳ね返り、地雷・ミサイルも使って CPU と対戦したり、島や惑星を巡るミッションを攻略します。3D（Three.js）と 2D の表示を切り替えられ、スマホのタッチ操作にも対応しています。
 
 - **ゲーム本体**（ルール・CPU・物理）は Rust で書かれ、WebAssembly として **Web Worker** の中で動きます。画面の描画とは別スレッドなので、CPU の思考が重い瞬間も描画が止まりません。
